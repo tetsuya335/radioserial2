@@ -1,47 +1,49 @@
-let isSwitchPressed = false
+// 起動時はUSBシリアルを115200bpsに設定し、初期アイコン「■」を表示
+serial.redirectToUSB()
+serial.setBaudRate(BaudRate.BaudRate115200)
 
-function sendTrigger() {
-    serial.writeLine("TOGGLE")
-    control.inBackground(function () {
-        basic.showIcon(IconNames.SmallDiamond)
-        basic.pause(150)
-        basic.clearScreen()
-    })
+function showPlayIcon() {
+    basic.showLeds(`
+        . # . . .
+        . # # . .
+        . # # # .
+        . # # . .
+        . # . . .
+        `)
 }
 
-// P0の物理スイッチ監視（踏んだ瞬間だけ1回送信・離すまでロック）
-basic.forever(function () {
-    if (pins.digitalReadPin(DigitalPin.P0) == 0) {
-        if (!isSwitchPressed) {
-            isSwitchPressed = true
-            sendTrigger()
-            basic.pause(80) // 踏み込み時の接点バウンド吸収
-        }
-    } else {
-        if (isSwitchPressed) {
-            basic.pause(80) // 離す瞬間の接点バウンド吸収
-            isSwitchPressed = false
-        }
-    }
-    basic.pause(5) // 監視間隔を5msに高速化
-})
+function showStopIcon() {
+    basic.showLeds(`
+        . . . . .
+        . # # # .
+        . # # # .
+        . # # # .
+        . . . . .
+        `)
+}
 
-// 本体のAボタンでも同じトリガーを送信
+showStopIcon()
+
+// ボタン操作 → PC（PWA）へコマンド送信
+input.onButtonPressed(Button.AB, function () {
+    serial.writeLine("TOGGLE")
+})
+input.onLogoEvent(TouchButtonEvent.Pressed, function () {
+    serial.writeLine("TOGGLE")
+})
 input.onButtonPressed(Button.A, function () {
-    sendTrigger()
+    serial.writeLine("PREV")
+})
+input.onButtonPressed(Button.B, function () {
+    serial.writeLine("NEXT")
 })
 
-// 無線を受信したときの処理（そのまま維持）
-radio.onReceivedString(function (receivedString) {
-    serial.writeLine(receivedString)
-    control.inBackground(function () {
-        basic.showIcon(IconNames.Heart)
-        basic.pause(200)
-        basic.clearScreen()
-    })
+// PC（PWA）からの状態通知を受信 → LEDアイコンを切り替え
+serial.onDataReceived(serial.delimiters(Delimiters.NewLine), function () {
+    let cmd = serial.readUntil(serial.delimiters(Delimiters.NewLine)).trim()
+    if (cmd == "PLAY") {
+        showPlayIcon()
+    } else if (cmd == "STOP") {
+        showStopIcon()
+    }
 })
-
-pins.setPull(DigitalPin.P0, PinPullMode.PullUp)
-radio.setGroup(1)
-serial.redirectToUSB()
-basic.clearScreen()

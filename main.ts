@@ -71,3 +71,8 @@ basic.forever(function () {
     }
     basic.pause(10)
 })
+
+// 既存のコードの末尾に以下を追加してください
+loops.everyInterval(5000, function () {
+    serial.writeLine("PING")
+})

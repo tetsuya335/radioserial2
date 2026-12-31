@@ -1,5 +1,5 @@
 {
-    "name": "RadioSerial_foot_1st",
+    "name": "Serial_dashboard_1st",
     "description": "",
     "dependencies": {
         "core": "*",
